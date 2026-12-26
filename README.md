@@ -60,3 +60,8 @@ semantic embeddings; Groq currently uses keyword retrieval. To repeat the
 live test, configure GROQ_API_KEY locally and run python check_live_hosted.py.
 Provider protocol reference: https://console.groq.com/docs/openai
 
+
+Real OCR verification passed using an image-only PDF containing
+"Document intelligence test 4821". PyMuPDF/Tesseract extracted the complete
+text. The free English language data is available in runtime/tessdata locally;
+start.ps1 selects it automatically. The model data is excluded from Git.
