@@ -10,6 +10,7 @@ import uuid
 import secrets
 import time
 import asyncio
+from functools import lru_cache
 from contextlib import asynccontextmanager
 from hashlib import scrypt
 from contextlib import contextmanager
@@ -172,6 +173,8 @@ class ModelSettings(BaseModel):
     hosted_consent: bool = False
 
     def endpoint(self):
+        if self.mode == "local" and self.provider == "cpu":
+            return "local-cpu"
         if self.mode == "local":
             return os.getenv("OLLAMA_URL", "http://127.0.0.1:11434").rstrip("/")
         if self.mode == "hosted" and self.hosted_consent and self.api_key:
@@ -334,7 +337,7 @@ async def retrieve(query, client, owner):
     if not rows:
         return []
     terms = set(re.findall(r"\w+", query.question.lower()))
-    if settings.mode == "hosted" and settings.provider == "groq":
+    if settings.provider in ("groq", "cpu") and (settings.mode == "hosted" or settings.provider == "cpu"):
         # Groq supplies generation. Rank locally using lexical overlap.
         for row in rows:
             words = set(re.findall(r"\w+", row["text"].lower()))
@@ -358,6 +361,33 @@ async def retrieve(query, client, owner):
     return [{"citation": i+1, "document_id": r["document_id"], "chunk_id": r["id"], "name": r["name"], "page": r["page"], "text": r["text"], "score": round(r["score"], 3)} for i,r in enumerate(results)]
 
 
+@lru_cache(maxsize=1)
+def cpu_model():
+    try:
+        from transformers import AutoModelForSeq2SeqLM, AutoTokenizer
+        path = os.getenv("DOCUMIND_CPU_MODEL", str(ROOT / "runtime" / "local-model"))
+        tokenizer = AutoTokenizer.from_pretrained(path, local_files_only=True)
+        model = AutoModelForSeq2SeqLM.from_pretrained(path, local_files_only=True)
+        model.eval()
+        return tokenizer, model
+    except (ImportError, OSError, ValueError) as exc:
+        raise HTTPException(503, "CPU model unavailable. Install optional dependencies and download the model.") from exc
+
+
+def cpu_answer(question, sources):
+    tokenizer, model = cpu_model()
+    import torch
+    for source in sources:
+        prompt = f"Answer the question using the context. Question: {question} Context: {source['text']}"
+        inputs = tokenizer(prompt, return_tensors="pt", truncation=True, max_length=512)
+        with torch.inference_mode():
+            output = model.generate(**inputs, max_new_tokens=64, do_sample=False)
+        answer = tokenizer.decode(output[0], skip_special_tokens=True).strip()
+        if answer and answer.casefold() in source["text"].casefold():
+            return f"{answer} [{source['citation']}]"
+    return "The local model could not extract a supported answer from these passages. Review the sources."
+
+
 @app.post("/api/search")
 async def search(query: Query, user=Depends(current_user)):
     async with httpx.AsyncClient(timeout=180) as client:
@@ -377,7 +407,9 @@ async def chat(query: Query, user=Depends(current_user)):
         ]
         settings = query.settings
         payload = {"model": settings.generation_model, "messages": messages, "stream": False}
-        if settings.mode == "local":
+        if settings.mode == "local" and settings.provider == "cpu":
+            answer = await run_in_threadpool(cpu_answer, query.question, sources)
+        elif settings.mode == "local":
             result = await provider_request(settings, "/api/chat", payload, client)
             answer = result["message"]["content"]
         else:
@@ -402,6 +434,12 @@ async def stream_chat(query: Query, user=Depends(current_user)):
                 yield event("sources", sources)
                 if not sources:
                     yield event("text", "Upload a document to begin.")
+                    yield event("done", True)
+                    return
+                if settings.mode == "local" and settings.provider == "cpu":
+                    answer = await run_in_threadpool(cpu_answer, query.question, sources)
+                    yield event("text", answer)
+                    save_history(user["id"], query.question, answer, sources)
                     yield event("done", True)
                     return
                 context = "\n\n".join(f'[{s["citation"]}] {s["name"]}, page {s["page"]}\n{s["text"]}' for s in sources)

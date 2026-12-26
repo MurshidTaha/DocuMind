@@ -65,3 +65,23 @@ Real OCR verification passed using an image-only PDF containing
 "Document intelligence test 4821". PyMuPDF/Tesseract extracted the complete
 text. The free English language data is available in runtime/tessdata locally;
 start.ps1 selects it automatically. The model data is excluded from Git.
+
+## Free deployed demo and CPU model
+
+Live demo: https://documind.pythonanywhere.com/
+
+The public demo runs on PythonAnywhere's free ASGI service. Use Groq or OpenAI
+with your own API key. For on-device processing, run DocuMind locally and use
+Ollama or select Local - CPU model.
+
+CPU mode uses the optional local FLAN-T5 Small model. Install its dependencies
+with python -m pip install -r requirements-local.txt. Place the Hugging Face
+google/flan-t5-small model files in runtime/local-model (or specify the
+DOCUMIND_CPU_MODEL path). The CPU option uses lexical retrieval and validates
+short extractive answers against the source passage before adding citations.
+
+Verified: seven automated tests, browser smoke test, public deployment
+with real Groq streaming, and scanned PDF -> real OCR -> local CPU answer
+with citation (21.11 seconds for local answer in one test).
+
+See CASE_STUDY.md for the portfolio write-up.

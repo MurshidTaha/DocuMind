@@ -138,3 +138,30 @@ GitHub authentication/public repository, and public hosting. Production
 scaling architecture and remaining planned features (advanced analytics,
 provider rate limiting, full original-file viewer, evaluation with real
 embeddings) remain outstanding. Do not represent this as a production release.
+
+## Publication checkpoint
+
+Repository: https://github.com/MurshidTaha/DocuMind
+GitHub Actions offline test workflow passed on main (run 51932944123).
+Groq hosted provider added through its OpenAI-compatible endpoint, with
+local lexical retrieval. Real synthetic-document answer returned the correct
+budget and citation in 6.7 seconds. Ollama/OpenAI semantic modes remain
+available. Actual Ollama/OCR checks and deployment are pending runtime
+installation and Hugging Face authentication.
+
+## Verified free deployment and local AI checkpoint
+
+- Public demo: https://documind.pythonanywhere.com/
+- Created PythonAnywhere Beginner ASGI service; fixed absolute executable
+  path and configured HTTP(S) proxy provided by the free host.
+- Public HTTPS, signup, queued upload, real Groq streaming, correct answer
+  and citation passed an end-to-end synthetic document test.
+- Downloaded FLAN-T5 Small weights and tokenizer files into local ignored
+  runtime/local-model. Added CPU local inference adapter and settings option.
+- Real scanned PDF -> OCR -> local model -> correct cited answer passed;
+  observed local response time 21.11 seconds.
+- Seven offline tests passed. CASE_STUDY.md added.
+- Ollama and OpenAI real endpoints are not independently verified;
+  their adapters pass simulated protocol tests.
+- Public MVP is a free portfolio demo. Production scaling and advanced
+  originally planned features remain a future roadmap.
