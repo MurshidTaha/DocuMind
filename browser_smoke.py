@@ -1,4 +1,4 @@
-﻿import os, subprocess, sys, tempfile, time
+import os, subprocess, sys, tempfile, time
 from pathlib import Path
 import httpx
 from playwright.sync_api import sync_playwright
@@ -22,8 +22,17 @@ try:
         page.locator("#password").fill("browser-test-password")
         page.locator("#register").click()
         page.locator("#authDialog").wait_for(state="hidden")
-        page.locator("#files").set_input_files({"name":"paper.txt","mimeType":"text/plain","buffer":b"Document analysis example."})
+        page.locator("#files").set_input_files({"name":"paper.txt","mimeType":"text/plain","buffer":b"Project Aurora had an approved budget of 57,000 dollars. The research team completed its analysis in June."})
         page.locator("#library").get_by_text("ready", exact=False).wait_for(timeout=10000)
+        if os.getenv("DOCUMIND_CPU_MODEL"):
+            page.locator("#settingsButton").click()
+            page.locator("#mode").select_option("cpu")
+            page.locator("#settingsForm button[type=submit]").click()
+            page.locator("#question").fill("What was the approved budget?")
+            page.locator("#ask").click()
+            page.locator("#response").get_by_text("57,000", exact=False).wait_for(timeout=120000)
+            (Path(__file__).parent / "docs").mkdir(exist_ok=True)
+            page.screenshot(path=str(Path(__file__).parent / "docs" / "workspace.png"), full_page=True)
         page.locator("#settingsButton").click()
         page.locator("#mode").select_option("hosted")
         assert page.locator("#generation").input_value()=="gpt-4o-mini"

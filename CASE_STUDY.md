@@ -67,3 +67,11 @@ Ollama/OpenAI live API verification remains outstanding. PythonAnywhere's
 free service is limited and requires periodic renewal. Higher-scale
 retrieval, durable distributed jobs, broader evaluation, and richer
 document analysis remain future improvements.
+
+## Product screenshot
+
+![DocuMind real local AI answer and linked source](docs/workspace.png)
+
+Captured from the actual application using the CPU model with a synthetic
+test document. The answer, citation, source excerpt and history were
+produced by the running application.

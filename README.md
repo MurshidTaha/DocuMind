@@ -85,3 +85,5 @@ with real Groq streaming, and scanned PDF -> real OCR -> local CPU answer
 with citation (21.11 seconds for local answer in one test).
 
 See CASE_STUDY.md for the portfolio write-up.
+
+![Workspace with actual local model answer](docs/workspace.png)
