@@ -3,24 +3,40 @@
 <style>
 :root{font-family:Inter,system-ui,sans-serif;color:#182c2a;background:#f5f6f1;font-size:15px}*{box-sizing:border-box}body{margin:0}button,input,select{font:inherit}button{cursor:pointer;border:0;border-radius:8px;background:#146959;color:white;padding:10px 15px}button.secondary{background:#e5ece5;color:#24403a}button:disabled{opacity:.5}header{display:flex;align-items:center;justify-content:space-between;padding:20px 32px;border-bottom:1px solid #dce3dc;background:white}header strong{font-size:24px;letter-spacing:-1px}header small{color:#516861}.layout{display:grid;grid-template-columns:280px minmax(0,1fr) 310px;min-height:calc(100vh - 76px)}aside,section{padding:24px}aside{border-right:1px solid #dce3dc;background:#f9faf6}.sources{border-left:1px solid #dce3dc;background:#f9faf6}.main{display:flex;flex-direction:column;gap:20px;max-width:900px;margin:auto;width:100%}h1{font-family:Georgia,serif;font-size:40px;font-weight:500;letter-spacing:-1.5px;margin:12px 0}h2{font-size:16px;margin:0 0 14px}p{line-height:1.6;color:#516861}.card{background:white;border:1px solid #dce3dc;padding:16px;border-radius:12px;margin:10px 0}.doc{display:flex;align-items:center;gap:8px}.doc span{overflow-wrap:anywhere;flex:1}.doc button{padding:4px 8px}input,select{background:white;border:1px solid #cad5ce;border-radius:8px;padding:10px;width:100%}label{display:block;margin:12px 0 5px;font-size:13px;color:#516861}.inline{display:flex;gap:8px;align-items:center}.inline input[type=checkbox]{width:auto}.prompt{display:flex;gap:10px}.prompt input{flex:1;min-width:0}.answer{white-space:pre-wrap;line-height:1.7;overflow-wrap:anywhere}.muted{color:#71827c;font-size:13px}.source-text{white-space:pre-wrap;line-height:1.5;font-size:13px;max-height:240px;overflow:auto}.error{color:#a32227}.status{min-height:18px}dialog{border:1px solid #dce3dc;border-radius:15px;max-width:460px;width:90%;padding:24px}dialog::backdrop{background:#132c2b60}dialog form{margin:0}.upload{display:block;width:100%;text-align:center}button.danger{background:#f4e9e6;color:#89483a}#files{display:none}.pill{background:#dcece5;color:#146959;border-radius:20px;padding:5px 10px;font-size:12px}@media(max-width:950px){.layout{grid-template-columns:220px 1fr}.sources{grid-column:1/-1;border-top:1px solid #dce3dc}}@media(max-width:640px){.layout{display:block}header{padding:15px}aside,section{padding:18px}h1{font-size:32px}}
 
-/* Each desktop column scrolls independently so retrieved passages cannot
-   change the vertical position of the question composer. */
+/* Reserve most of the workspace for reading. Keep the composer at the
+   bottom and let the answer and sidebars scroll independently. */
+.main{margin:0 auto;min-width:0;gap:10px}
+.composer{background:white;margin:0;padding:12px}
+.composer h2{margin:0 0 8px}
+.composer form{display:flex;gap:8px;align-items:center}
+.composer .prompt{flex:1;min-width:0}
+.composer form>.inline{margin:0!important}
+.composer .status{margin:6px 0 0;min-height:0}
+.main>p{margin:0;font-size:12px}
+.sources strong{overflow-wrap:anywhere}
 @media(min-width:951px){
     body{height:100vh;height:100dvh;display:flex;flex-direction:column;overflow:hidden}
-    header{flex:0 0 auto}
+    header{flex:0 0 auto;padding:12px 24px}
     .layout{flex:1 1 auto;min-height:0;grid-template-rows:minmax(0,1fr);overflow:hidden}
     .layout>aside{min-width:0;min-height:0;overflow-y:auto;overscroll-behavior:contain}
-    .main{margin:0 auto;min-height:0;overflow-y:auto;align-self:stretch}
-    .main>div:first-child,.composer,.main>p{flex:0 0 auto}
-    .composer{position:sticky;top:0;z-index:2;background:white}
-    #response{flex:1 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain}
+    .main{min-height:0;overflow:hidden;align-self:stretch;padding:16px 24px}
+    .main>div:first-child{order:0;flex:1 1 0;min-height:0;overflow:auto;display:flex;flex-direction:column;justify-content:center;align-items:flex-start}
+    .main>div:first-child p{margin:0}
+    .main:has(#response:not([hidden]))>div:first-child{display:none}
+    .composer{order:2;flex:0 0 auto}
+    #response{order:1;flex:1 1 0;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0;padding:20px;scrollbar-gutter:stable}
     #response[hidden]{display:none}
-    .sources strong{overflow-wrap:anywhere}
+    .main>p{order:3;flex:0 0 auto}
 }
 @media(max-width:950px){
-    .main{margin:0 auto;align-self:start;min-width:0}
-    .composer{position:sticky;top:8px;z-index:2;background:white}
-    .sources strong{overflow-wrap:anywhere}
+    .main{align-self:start}
+    .main:has(#response:not([hidden]))>div:first-child{display:none}
+    .composer{position:sticky;top:8px;z-index:2}
+    #response{min-height:45vh;margin:0}
+}
+@media(max-width:560px){
+    .composer form{flex-wrap:wrap}
+    .composer .prompt{flex-basis:100%}
 }
 </style></head>
 <body><header><div><strong>documind.</strong> <small>Document intelligence</small></div><div class="inline"><span class="pill" id="modeBadge">Local AI</span><button class="secondary" id="settingsButton">AI settings</button><button class="secondary" id="logout">Sign out</button></div></header>
@@ -53,7 +69,7 @@ el('settingsButton').onclick=()=>{el('mode').value=settings.provider==='cpu'?'cp
 el('mode').onchange=()=>{const hosted=['hosted','groq'].includes(el('mode').value);el('generation').value=el('mode').value==='cpu'?'google/flan-t5-small':el('mode').value==='groq'?'openai/gpt-oss-20b':hosted?'gpt-4o-mini':'llama3.2';el('embedding').value=hosted?'text-embedding-3-small':'nomic-embed-text';showMode();};
 el('closeSettings').onclick=()=>el('settingsDialog').close();
 el('settingsForm').onsubmit=e=>{e.preventDefault();settings={mode:el('mode').value==='cpu'?'local':el('mode').value==='groq'?'hosted':el('mode').value,provider:el('mode').value==='cpu'?'cpu':el('mode').value==='groq'?'groq':'openai',generation_model:el('generation').value,embedding_model:el('embedding').value,api_key:el('key').value,hosted_consent:el('consent').checked};localStorage.setItem('documind-model',JSON.stringify({mode:settings.mode,provider:settings.provider,generation_model:settings.generation_model,embedding_model:settings.embedding_model}));updateBadge();el('settingsDialog').close();};
-function renderResult(data){el("sources").replaceChildren();if(data.answer){el('response').hidden=false;el('response').textContent=data.answer;}el('sourceMessage').textContent=data.sources.length?'Retrieved excerpts':'No excerpts found.';for(const source of data.sources){const card=document.createElement('div');card.className='card';const title=document.createElement('strong');title.textContent='['+source.citation+'] '+source.name;const page=document.createElement('p');page.className='muted';page.textContent='Page / section '+source.page;const text=document.createElement('div');text.className='source-text';text.textContent=source.text;const open=document.createElement('button');open.className='secondary';open.textContent='View document passages';open.onclick=async()=>{try{const data=await api('/api/documents/'+source.document_id+'/passages');el('passageTitle').textContent=data.document.name;el('passageBody').replaceChildren();for(const passage of data.passages){const block=document.createElement('p');block.textContent='Page '+passage.page+' ? '+passage.text;block.className='card';if(passage.id===source.chunk_id)block.style.borderColor='#146959';el('passageBody').append(block);}el('passageDialog').showModal();}catch(e){status(e.message,true);}};card.append(title,page,text);if(source.document_id)card.append(open);el('sources').append(card);}}
+function renderResult(data){el("sources").replaceChildren();if(data.answer){el('response').hidden=false;el('response').textContent=data.answer;el('response').scrollTop=0;}el('sourceMessage').textContent=data.sources.length?'Retrieved excerpts':'No excerpts found.';for(const source of data.sources){const card=document.createElement('div');card.className='card';const title=document.createElement('strong');title.textContent='['+source.citation+'] '+source.name;const page=document.createElement('p');page.className='muted';page.textContent='Page / section '+source.page;const text=document.createElement('div');text.className='source-text';text.textContent=source.text;const open=document.createElement('button');open.className='secondary';open.textContent='View document passages';open.onclick=async()=>{try{const data=await api('/api/documents/'+source.document_id+'/passages');el('passageTitle').textContent=data.document.name;el('passageBody').replaceChildren();for(const passage of data.passages){const block=document.createElement('p');block.textContent='Page '+passage.page+' ? '+passage.text;block.className='card';if(passage.id===source.chunk_id)block.style.borderColor='#146959';el('passageBody').append(block);}el('passageDialog').showModal();}catch(e){status(e.message,true);}};card.append(title,page,text);if(source.document_id)card.append(open);el('sources').append(card);}}
 async function streamAnswer(payload){
     const response=await fetch('/api/chat/stream',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
     if(!response.ok)throw Error('Unable to start AI response.');
@@ -68,6 +84,6 @@ async function streamAnswer(payload){
     }
     if(!done)throw Error('The response ended early. Please retry.');
 }
-async function query(search=false){if(!el('question').reportValidity())return;el('ask').disabled=true;el('search').disabled=true;status('Retrieving relevant passages…');el('response').hidden=true;el('sources').replaceChildren();try{const payload={question:el('question').value,settings};if(search){const data=await api('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});renderResult(data);}else{await streamAnswer(payload);await loadHistory();}status('Ready.');}catch(e){status(e.message,true);}finally{el('ask').disabled=false;el('search').disabled=false;}}
+async function query(search=false){if(!el('question').reportValidity())return;el('ask').disabled=true;el('search').disabled=true;status('Retrieving relevant passages…');el('response').hidden=search;el('response').textContent=search?'':'Preparing your answer...';el('response').scrollTop=0;el('sources').replaceChildren();try{const payload={question:el('question').value,settings};if(search){const data=await api('/api/search',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});renderResult(data);}else{await streamAnswer(payload);await loadHistory();}status('Ready.');}catch(e){status(e.message,true);}finally{el('ask').disabled=false;el('search').disabled=false;}}
 el('queryForm').onsubmit=e=>{e.preventDefault();query();};el('search').onclick=()=>query(true);
 </script></body></html>
