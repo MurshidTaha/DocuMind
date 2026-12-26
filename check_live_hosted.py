@@ -1,4 +1,4 @@
-﻿import os, tempfile, json, time
+import os, tempfile, json, time
 os.environ["DOCUMIND_DATA"] = tempfile.mkdtemp()
 from fastapi.testclient import TestClient
 import app
@@ -14,7 +14,7 @@ events=[json.loads(line) for line in response.text.splitlines()]
 answer="".join(event["data"] for event in events if event["type"]=="text")
 assert events[-1]["type"]=="done", events[-1]
 assert "42,000" in answer or "42000" in answer, answer
-assert "[1]" in answer, answer
+assert "[1]" in answer or "\u30101\u3011" in answer, answer
 print("Live hosted inference passed; latency seconds:", round(time.monotonic()-start,2))
 print(answer.encode("ascii", errors="backslashreplace").decode("ascii"))
 

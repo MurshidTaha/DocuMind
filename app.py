@@ -13,7 +13,7 @@ import asyncio
 from contextlib import asynccontextmanager
 from hashlib import scrypt
 from contextlib import contextmanager
-from fastapi import Depends, Request, Response, BackgroundTasks
+from fastapi import Depends, Request, Response
 from fastapi.responses import StreamingResponse
 from fastapi.concurrency import run_in_threadpool
 
@@ -42,6 +42,8 @@ async def lifespan(application):
 
 app = FastAPI(title="DocuMind", lifespan=lifespan)
 MAX_BYTES = 20 * 1024 * 1024
+MAX_DOCUMENTS = 100
+MAX_CHUNKS = 5000
 
 
 @contextmanager
@@ -249,6 +251,8 @@ def process_document(doc_id, name, payload):
     try:
         pages = extract(name, payload)
         chunks = [(page, chunk) for page, content in pages for chunk in split(content)]
+        if len(chunks) > MAX_CHUNKS:
+            raise ValueError("Document has too many passages.")
         if not chunks:
             raise ValueError("No text extracted. Install Tesseract language data for scanned PDFs.")
         with database() as db:
@@ -291,6 +295,8 @@ async def upload(file: UploadFile = File(...), user=Depends(current_user)):
     doc_id = str(uuid.uuid4())
     try:
         with database() as db:
+            if db.execute("SELECT COUNT(*) FROM documents WHERE owner=?", (user["id"],)).fetchone()[0] >= MAX_DOCUMENTS:
+                raise HTTPException(409, "Your library is full.")
             db.execute("INSERT INTO documents(id,name,digest,owner,status) VALUES (?,?,?,?,?)", (doc_id, name, sha256(payload).hexdigest(), user["id"], "queued"))
             db.execute("INSERT INTO jobs VALUES (?,?)", (doc_id, payload))
     except sqlite3.IntegrityError:

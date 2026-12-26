@@ -57,5 +57,6 @@ Groq is also available as a hosted generation provider with local lexical
 retrieval. A live synthetic-document test with GPT-OSS 20B returned the correct
 budget and citation in 6.7 seconds. The OpenAI and Ollama adapters retain
 semantic embeddings; Groq currently uses keyword retrieval. To repeat the
-live test, configure GROQ_API_KEY locally and run python live_hosted_test.py.
+live test, configure GROQ_API_KEY locally and run python check_live_hosted.py.
 Provider protocol reference: https://console.groq.com/docs/openai
+
