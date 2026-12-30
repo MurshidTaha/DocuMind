@@ -87,3 +87,7 @@ with citation (21.11 seconds for local answer in one test).
 See CASE_STUDY.md for the portfolio write-up.
 
 ![Workspace with actual local model answer](docs/workspace.png)
+
+## Engineering case study
+
+[Muhammad Taha’s project case study](https://tahagillani.me/projects/documind) presents the architecture, verified results and scope of this project.
